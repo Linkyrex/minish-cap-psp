@@ -1,0 +1,12 @@
+build/
+build-test/
+/run/
+.DS_Store
+._*
+# Never commit game data
+*.gba
+*.sav
+*.srm
+*.PBP
+*.iso
+*.log

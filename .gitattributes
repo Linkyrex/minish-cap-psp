@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.PNG binary
+*.png binary
+src/port/rom_tables_data.c linguist-generated
+src/port/port_rom_tables.c linguist-generated
+src/port/generated_sounds_embed.cpp linguist-generated
+src/port/*autogen.c linguist-generated

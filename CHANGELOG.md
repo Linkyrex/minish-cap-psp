@@ -1,0 +1,30 @@
+# Changelog
+
+## 0.06 - 2026-12-20
+- First public version
+- Changed: the engine's constant tables come from the player's ROM; none of its data is in the program any more
+- Added: the log of the previous start is kept as `minish_old.log`
+- Changed: new defaults (xBRZ, light scanlines, tuned colours); colour correction is a simple on/off, and 100 in the
+  menu means the recommended value
+
+## 0.05 - 2026-12-20
+- Added: xBRZ filter, smooths the edges of the pixel art; only blocks that changed are calculated
+- Added: motion test in the menu, shows whether a moving picture is disturbed by the display or by the game's steps
+
+## 0.04 - 2026-12-20
+- Changed: the sharp filter scales exactly, so details keep their size and brightness when they move
+- Added: motion blend, mixes in the previous picture
+
+## 0.03 - 2026-12-20
+- Added: settings menu on the music-note button (or L + R + Select): colour correction, saturation, contrast,
+  brightness, screen size, filter, scanlines or LCD grid, volume, fast-forward, speed display
+- Fixed: crash in the third room of Vaati's Arms (final battle) and in an unused room: their room functions were
+  missing from the table. A missing entry no longer crashes
+
+## 0.02 - 2026-12-20
+- Fixed: the PSP froze on the title screen, and would have in dialogues (floating-point traps)
+- Fixed: display lists are sent after the CPU cache is written back
+- Added: test build that visits every room
+
+## 0.01 - 2026-12-20
+- First PSP version: graphics-chip renderer, sound, input, settings, save import

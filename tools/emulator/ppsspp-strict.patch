@@ -1,0 +1,77 @@
+diff --git a/Core/Core.cpp b/Core/Core.cpp
+index 590c748..28196a1 100644
+--- a/Core/Core.cpp
++++ b/Core/Core.cpp
+@@ -898,7 +898,16 @@ static void RecordException(const MIPSExceptionInfo &e) {
+ 	}
+ }
+ 
++#include <set>
++#include <cstdio>
++#include "Core/MIPS/MIPS.h"
++void StrictReport(const char *what, u32 pc, u32 value) {
++	static std::set<u32> seen;
++	if (seen.insert(pc).second)
++		fprintf(stderr, "STRICT %s pc=%08x ra=%08x value=%08x\n", what, pc, currentMIPS->r[31], value), fflush(stderr);
++}
+ void Core_MemoryException(u32 address, u32 accessSize, u32 pc, MemoryExceptionType type, std::string_view additionalInfo, bool halting) {
++	StrictReport(accessSize == 1 ? "address" : "unaligned/address", pc, address);
+ 	// In jit, we only flush PC when bIgnoreBadMemAccess is off.
+ 	char pcDetails[128];
+ 	pcDetails[0] = 0;
+diff --git a/Core/MIPS/Interpreter.cpp b/Core/MIPS/Interpreter.cpp
+index b70a8e4..6e6cbda 100644
+--- a/Core/MIPS/Interpreter.cpp
++++ b/Core/MIPS/Interpreter.cpp
+@@ -1,3 +1,5 @@
++#include <cstring>
++#include <cmath>
+ // Copyright (c) 2012- PPSSPP Project.
+ 
+ // This program is free software: you can redistribute it and/or modify
+@@ -156,6 +158,20 @@ static void WriteMMIO(MIPSState *mips, u32 addr, int size, u32 value) {
+ 	MMIO::Write(mips, addr, size, value);
+ }
+ 
++extern void StrictReport(const char *what, u32 pc, u32 value);
++static inline u32 FBits(float f) { u32 v; memcpy(&v, &f, 4); return v; }
++static inline bool FDenormal(float f) { u32 v = FBits(f) & 0x7fffffff; return v != 0 && v < 0x00800000; }
++static void StrictFloat(MIPSState *mips, u32 pc, float a, float b, float r) {
++	const u32 c = mips->fcr31;
++	const bool nanIn = a != a || b != b, infIn = std::isinf(a) || std::isinf(b);
++	if ((c & 0x800) && r != r && !nanIn) StrictReport("float invalid", pc, FBits(a));
++	if ((c & 0x600) && std::isinf(r) && !infIn && !nanIn) StrictReport("float overflow/div0", pc, FBits(b));
++	if (!(c & 0x1000000) && (FDenormal(a) || FDenormal(b) || FDenormal(r))) StrictReport("float denormal", pc, FBits(r));
++}
++static void StrictConvert(MIPSState *mips, u32 pc, float a) {
++	if ((mips->fcr31 & 0x800) && !(a >= -2147483648.0f && a < 2147483648.0f)) StrictReport("float to int range", pc, FBits(a));
++	if (!(mips->fcr31 & 0x1000000) && FDenormal(a)) StrictReport("float denormal", pc, FBits(a));
++}
+ namespace MIPSInt {
+ 	void Int_Cache(MIPSState *mips, MIPSOpcode op) {
+ 		int imm = SignExtend16ToS32(op);
+@@ -1177,6 +1193,8 @@ namespace MIPSInt {
+ 		int fs = _FS;
+ 		int fd = _FD;
+ 
++		if ((op & 0x3f) == 4) StrictFloat(mips, PC, F(fs), 0.0f, sqrtf(F(fs)));
++		else if ((op & 0x3f) >= 12 && (op & 0x3f) != 32) StrictConvert(mips, PC, F(fs));
+ 		switch (op & 0x3f)
+ 		{
+ 		case 4:	//sqrt
+@@ -1281,6 +1299,7 @@ namespace MIPSInt {
+ 		int fs = _FS;
+ 		int fd = _FD;
+ 
++		const float sa = F(fs), sb = F(ft);
+ 		switch (op & 0x3f)
+ 		{
+ 		case 0: F(fd) = F(fs) + F(ft); break; // add.s
+@@ -1326,6 +1345,7 @@ namespace MIPSInt {
+ 			_dbg_assert_msg_(false,"Trying to interpret FPU3Op instruction that can't be interpreted");
+ 			break;
+ 		}
++		StrictFloat(mips, PC, sa, sb, F(fd));
+ 		PC += 4;
+ 	}
+ 
