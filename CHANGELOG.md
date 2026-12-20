@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.07 - 2026-12-21
+- Fixed: closing the settings menu with the music note opened it again when the button was let go
+
 ## 0.06 - 2026-12-20
 - First public version
 - Changed: the engine's constant tables come from the player's ROM; none of its data is in the program any more

@@ -148,24 +148,26 @@ static bool NubActive(int* x, int* y) {
     return *x * *x + *y * *y > 48 * 48;
 }
 
+static bool sNoteAlone; /* the music note pressed with nothing else */
+
 static void PollInput(void) {
     sPadPrev = sPad.Buttons;
     sceCtrlPeekBufferPositive(&sPad, 1);
     sPad.Buttons |= sShared.buttons & PSP_CTRL_NOTE;
     Psp_AutoplayInput(&sPad.Buttons);
     /* Music note alone, on release: plugins use it together with other buttons. */
-    static bool note, noteAlone;
+    static bool note;
     const unsigned others = sPad.Buttons & 0xffff & ~(unsigned)PSP_CTRL_NOTE;
     const unsigned combo = PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER | PSP_CTRL_SELECT;
     if (sPad.Buttons & PSP_CTRL_NOTE) {
         if (!note)
-            noteAlone = true;
+            sNoteAlone = true;
         if (others)
-            noteAlone = false;
+            sNoteAlone = false;
         note = true;
     } else if (note) {
         note = false;
-        sMenuWanted |= noteAlone;
+        sMenuWanted |= sNoteAlone;
     }
     if ((sPad.Buttons & combo) == combo && (sPadPrev & combo) != combo)
         sMenuWanted = true;
@@ -276,6 +278,7 @@ void Platform3DS_WaitForVBlank(void) {
         } while (Menu_IsOpen() && sRunning);
         sMenuWanted = false;
         sSwallow = sRawButtons;
+        sNoteAlone = false; /* letting go of the note that closed the menu does not open it again */
         sPad.Buttons = 0;
         sClockValid = false;
     }
