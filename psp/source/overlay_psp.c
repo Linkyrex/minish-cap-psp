@@ -87,6 +87,10 @@ void Overlay_Lines(int x0, int y0, int x1, int y1) {
 
 static bool sOpen, sChanged;
 
+static unsigned sSavedAt; /* when the last save was written (0: none) */
+static bool sSavedNote; /* the menu was opened with a save */
+void Overlay_Saved(void) { sSavedAt = sceKernelGetSystemTimeLow() | 1; }
+
 void Overlay_Speed(void) {
     static unsigned lastTime, ticks, drawn;
     static char text[32];
@@ -100,10 +104,16 @@ void Overlay_Speed(void) {
         drawn = 0;
         lastTime = now;
     }
-    if (!gPsp.showFps || sOpen)
+    if (sOpen)
+        return;
+    const bool saved = sSavedAt && now - sSavedAt < 2000000u;
+    if (!gPsp.showFps && !saved)
         return;
     Begin();
-    Text(6, 252, 0xffffffffu, text);
+    if (gPsp.showFps)
+        Text(6, 252, 0xffffffffu, text);
+    if (saved)
+        Text(240 - 5 * 4, 252, 0xff90f0ffu, "Saved"); /* (bottom middle: the HUD is in the corners) */
     End();
 }
 
@@ -148,6 +158,8 @@ bool Menu_IsOpen(void) { return sOpen; }
 void Menu_Open(void) {
     sOpen = true;
     sChanged = sMotionTest = false;
+    sSavedNote = sSavedAt && sceKernelGetSystemTimeLow() - sSavedAt < 500000u;
+    sSavedAt = 0; /* (no note in play after the menu) */
     sLast = ~0u;
 }
 void Menu_Input(unsigned buttons) {
@@ -215,6 +227,8 @@ void Menu_Draw(void) {
     Box(X - 4, Y - 4, X + W, Y + 24 + rows * H, 0xc0281808u);
     Box(X - 4, Y - 4, X + W, Y + 16, 0xd0406020u);
     Text(X + 2, Y - 2, 0xff90f0ffu, "Settings");
+    if (sSavedNote)
+        Text(X + W - 10 - 10 * 8, Y - 2, 0xffffffffu, "Game saved");
     for (int i = 0; i < rows; ++i) {
         const int y = Y + 20 + i * H;
         const bool on = i == sRow;

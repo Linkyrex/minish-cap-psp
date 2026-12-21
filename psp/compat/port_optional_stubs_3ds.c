@@ -1,6 +1,7 @@
 #include "port_audio_mute.h"
 #include "platform_3ds.h"
 #include "platform_psp.h"
+#include "overlay_psp.h"
 #include "port_reborn.h"
 #include "port_runtime_config.h"
 #include "port_tts.h"
@@ -75,6 +76,8 @@ bool Psp_SaveNow(const char* why) {
     UpdateGlobalProgress();
     const bool ok = WriteSaveFile(gSaveHeader->saveFileId, &gSave) != 0;
     Psp_Log("[save] %s: file %u %s\n", why, (unsigned)gSaveHeader->saveFileId, ok ? "written" : "FAILED");
+    if (ok)
+        Overlay_Saved();
     sNextAutosaveMs = Platform3DS_Milliseconds() + Port_Config_AutosaveIntervalMs();
     return ok;
 }

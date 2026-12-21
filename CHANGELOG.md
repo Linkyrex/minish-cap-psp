@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10 - 2026-12-21
+- Added: the settings menu says "Game saved" when it saved the file as it opened; an autosave during play shows
+  "Saved" at the bottom of the screen for two seconds
+
 ## 0.09 - 2026-12-21
 - Added: autosave in the settings menu: off, every minute, every 5 minutes (default) or every 10 minutes. With it on,
   the current file is also saved when the menu opens and when the game is quit with HOME. It writes the same save as
