@@ -139,24 +139,58 @@ static void Start(void) {
     sceGuSendCommandi(0x16, (511 << 10) | 511);
 }
 
-/* The GE hands the picture to main memory, the CPU filters it there. */
+/* The GE hands the picture to main memory, the CPU filters it there. Both keep
+ * it in buffers that wrap around, at background 1's scroll position (xbrz_psp.h). */
+static int sXbrzX, sXbrzY;
 static const void* XbrzPicture(const void* gba) {
-    static unsigned lastX, lastY;
     uint16_t* in = Xbrz_Input();
-    sceGuDrawBufferList(GU_PSM_5551, (void*)VRAM_WIDE, XBRZ_IN_STRIDE);
+    sceGuDrawBufferList(GU_PSM_5551, (void*)VRAM_WIDE, 256);
     Blit(gba, GU_PSM_8888, 256, 256, 256, 240, 160, 240, 160, GU_NEAREST);
-    sceGuCopyImage(GU_PSM_5551, 0, 0, 240, 160, XBRZ_IN_STRIDE, (void*)(0x04000000 + VRAM_WIDE), 0, 0, XBRZ_IN_STRIDE, in);
+    const int x = (gIoMem[0x14] | gIoMem[0x15] << 8) & (XBRZ_IN_STRIDE - 1), y = (gIoMem[0x16] | gIoMem[0x17] << 8) & (XBRZ_IN_ROWS - 1);
+    const int wl = x + 240 > XBRZ_IN_STRIDE ? XBRZ_IN_STRIDE - x : 240, ht = y + 160 > XBRZ_IN_ROWS ? XBRZ_IN_ROWS - y : 160;
+    for (int i = 0; i < 4; ++i) { /* in up to four pieces where the buffer wraps around */
+        const int right = i & 1, low = i >> 1, cw = right ? 240 - wl : wl, ch = low ? 160 - ht : ht;
+        if (cw > 0 && ch > 0)
+            sceGuCopyImage(GU_PSM_5551, right ? wl : 0, low ? ht : 0, cw, ch, 256, (void*)(0x04000000 + VRAM_WIDE),
+                           right ? 0 : x, low ? 0 : y, XBRZ_IN_STRIDE, in);
+    }
     sceGuTexSync();
     Send();
     sceGuSync(0, 0);
-    sceKernelDcacheInvalidateRange(in, XBRZ_IN_STRIDE * 160 * 2);
-    const unsigned x = gIoMem[0x14] | gIoMem[0x15] << 8, y = gIoMem[0x16] | gIoMem[0x17] << 8; /* background 1 */
-    const int dx = (int)((x - lastX) << 23) >> 23, dy = (int)((y - lastY) << 23) >> 23;
-    lastX = x;
-    lastY = y;
-    const void* out = Xbrz_Run(dx, dy);
+    sceKernelDcacheInvalidateRange(in, XBRZ_IN_STRIDE * XBRZ_IN_ROWS * 2);
+    sXbrzX = x;
+    sXbrzY = y;
+    const void* out = Xbrz_Run(240, 160, x, y, 7000);
     Start();
     return out;
+}
+
+/* Its result to the screen: narrow columns, cut where the buffer wraps around (the GE wraps the rows) */
+static void BlitXbrz(const uint16_t* pixels, int dx, int dy, int dw, int dh) {
+    typedef struct { float u, v, x, y, z; } Exact;
+    const int x = sXbrzX * 2, y = sXbrzY * 2;
+    const float scale = 480.0f / dw;
+    sceGuSendCommandi(0xD4, (dy << 10) | dx);
+    sceGuSendCommandi(0xD5, ((dy + dh - 1) << 10) | (dx + dw - 1));
+    sceGuTexMode(GU_PSM_5551, 0, 0, GU_FALSE);
+    sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB);
+    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+    sceGuTexWrap(GU_CLAMP, GU_REPEAT);
+    const int wrap = (int)((XBRZ_OUT_STRIDE - x) / scale + 0.999f); /* the first column behind the wrap */
+    for (int a = 0, b; a < dw; a = b) {
+        b = a + 60 > dw ? dw : a + 60;
+        if (a < wrap && b > wrap)
+            b = wrap;
+        const float from = a >= wrap ? x + a * scale - XBRZ_OUT_STRIDE : x + a * scale;
+        const int base = from < 8 ? 0 : ((int)from - 1) & ~7;
+        sceGuTexImage(0, 512, 512, XBRZ_OUT_STRIDE, pixels + base);
+        sceGuTexFlush();
+        Exact* v = sceGuGetMemory(2 * sizeof(Exact));
+        v[0] = (Exact){ from - base, (float)y, (float)(dx + a), (float)dy, 0 };
+        v[1] = (Exact){ from - base + (b - a) * scale, (float)(y + 320), (float)(dx + b), (float)(dy + dh), 0 };
+        sceGuDrawArray(GU_SPRITES, GU_TEXTURE_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 2, NULL, v);
+    }
+    sceGuTexWrap(GU_CLAMP, GU_CLAMP);
 }
 
 static void SoftwareRender(void) {
@@ -257,7 +291,7 @@ void Port_PPU_PresentFrame(void) {
         sceGuClear(GU_COLOR_BUFFER_BIT);
     }
     if (xbrz) {
-        BlitTo(gba, GU_PSM_5551, 512, 512, XBRZ_OUT_STRIDE, 480, 320, x, y, w, h, GU_LINEAR);
+        BlitXbrz(gba, x, y, w, h);
     } else if (sharp) {
         FullScissor(480, 272);
         ScaleExact(wide ? TEXTURE(VRAM_WIDE) : gba, wide ? 512 : 256, wide ? 512 : 256, true, 160, h, wide ? w : 240, w, x, y);

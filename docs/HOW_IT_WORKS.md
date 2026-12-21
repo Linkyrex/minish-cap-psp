@@ -29,9 +29,11 @@ The fallback is too slow for full speed; `minish.log` names the reason when it i
 ## Scaling (`ppu_psp.c`, `xbrz_psp.c`)
 
 *Sharp* averages exactly the area each screen row covers, so moving details keep their size. *xBRZ* runs on the CPU: the
-picture goes to main memory, is filtered to 480x320 and scaled down by the graphics engine. Most of a picture is the
-last one, shifted by the scrolling, so every 8x8 block whose surroundings did not change is taken from there. A time
-limit keeps the speed when everything changes; blocks past it show plain pixels for a picture or two.
+picture goes to main memory, is filtered to twice its size and scaled down by the graphics engine. Most of a picture
+is the last one, shifted by the scrolling. So pictures and results lie in buffers that wrap around, at the place
+background 1 has in the world: scrolling moves the window over them, not the pixels, and only 8x8 blocks that changed
+or came into view are filtered. A time limit keeps the speed when everything changes; blocks past it show plain pixels
+for a picture or two.
 
 ## Tables from the ROM (`src/port/rom_tables*`)
 

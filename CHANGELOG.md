@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.08 - 2026-12-21
+- Changed: xBRZ no longer copies the picture: pictures and results stay where they are while the screen scrolls, and
+  only blocks that changed or came into view are filtered (taken over from the Pokémon Mystery Dungeon port)
+- Changed: the build on GitHub releases each version from its tag; its download has the whole `MINISH_CAP` folder
+
 ## 0.07 - 2026-12-21
 - Fixed: closing the settings menu with the music note opened it again when the button was let go
 
