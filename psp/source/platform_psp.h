@@ -7,6 +7,8 @@ typedef struct PspPerf {
 } PspPerf;
 extern PspPerf gPspPerf;
 void Psp_Log(const char* fmt, ...);
+/* The current file, now, if autosave is on and the game is in normal play (port_optional_stubs_3ds.c) */
+bool Psp_SaveNow(const char* why);
 void Psp_LogFlush(void);
 /* Test builds: feeds buttons from autoplay.txt and writes screenshots. */
 #ifdef MINISH_TEST

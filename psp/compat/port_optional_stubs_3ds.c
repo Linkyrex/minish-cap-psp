@@ -1,5 +1,6 @@
 #include "port_audio_mute.h"
 #include "platform_3ds.h"
+#include "platform_psp.h"
 #include "port_reborn.h"
 #include "port_runtime_config.h"
 #include "port_tts.h"
@@ -66,29 +67,30 @@ void Port_QuickSave_SetAutoEnabled(int enabled) {
  * save slot instead, through the same checksum and atomic EEPROM path as the
  * pause menu. It runs on the game thread and only at a normal gameplay frame
  * boundary. */
+/* The current file, now, if the game is in normal play. Returns whether it was written. */
+bool Psp_SaveNow(const char* why) {
+    if (!Port_Config_AutosaveEnabled() || gMain.task != TASK_GAME || gMain.pauseFrames != 0 ||
+        gSaveHeader->signature != SIGNATURE || gSaveHeader->saveFileId >= NUM_SAVE_SLOTS)
+        return false;
+    UpdateGlobalProgress();
+    const bool ok = WriteSaveFile(gSaveHeader->saveFileId, &gSave) != 0;
+    Psp_Log("[save] %s: file %u %s\n", why, (unsigned)gSaveHeader->saveFileId, ok ? "written" : "FAILED");
+    sNextAutosaveMs = Platform3DS_Milliseconds() + Port_Config_AutosaveIntervalMs();
+    return ok;
+}
+
 void Port_QuickSave_AutoTick(void) {
     if (!Port_Config_AutosaveEnabled()) {
         sNextAutosaveMs = 0;
         return;
     }
-    if (gMain.task != TASK_GAME || gMain.pauseFrames != 0 || gSaveHeader->signature != SIGNATURE ||
-        gSaveHeader->saveFileId >= NUM_SAVE_SLOTS) {
-        return;
-    }
-
     uint64_t now = Platform3DS_Milliseconds();
-    if (sNextAutosaveMs == 0) {
+    if (sNextAutosaveMs == 0 || (int64_t)(sNextAutosaveMs - now) > (int64_t)Port_Config_AutosaveIntervalMs()) { /* (also when the interval got shorter) */
         sNextAutosaveMs = now + Port_Config_AutosaveIntervalMs();
         return;
     }
     if ((int64_t)(now - sNextAutosaveMs) < 0)
         return;
-
-    UpdateGlobalProgress();
-    if (WriteSaveFile(gSaveHeader->saveFileId, &gSave) != 0) {
-        Platform3DS_Debug("[tmc3ds] autosave completed\n");
-    } else {
-        Platform3DS_Debug("[tmc3ds] autosave failed\n");
-    }
-    sNextAutosaveMs = now + Port_Config_AutosaveIntervalMs();
+    if (!Psp_SaveNow("autosave"))
+        sNextAutosaveMs = now + 1000; /* not in normal play: try again in a second */
 }

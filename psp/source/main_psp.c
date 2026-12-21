@@ -97,6 +97,7 @@ int main(int argc, char** argv) {
     Psp_ApplySettings();
     Psp_LogFlush();
     AgbMain();
+    Psp_SaveNow("quit"); /* HOME: the game loop ends at a frame boundary */
     Port_Audio_Shutdown();
     Port_PPU_Shutdown();
     Psp_Log("closed\n");

@@ -209,7 +209,7 @@ void Menu_Draw(void) {
         MotionTest();
         return;
     }
-    enum { X = 12, Y = 6, W = 250, H = 16 };
+    enum { X = 12, Y = 6, W = 250, H = 15 }; /* 16 rows fit the screen (the glyphs' last line is empty) */
     const int rows = Rows();
     Begin();
     Box(X - 4, Y - 4, X + W, Y + 24 + rows * H, 0xc0281808u);

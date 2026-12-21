@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.09 - 2026-12-21
+- Added: autosave in the settings menu: off, every minute, every 5 minutes (default) or every 10 minutes. With it on,
+  the current file is also saved when the menu opens and when the game is quit with HOME. It writes the same save as
+  the game's own Save, during normal play only
+
 ## 0.08 - 2026-12-21
 - Changed: xBRZ no longer copies the picture: pictures and results stay where they are while the screen scrolls, and
   only blocks that changed or came into view are filtered (taken over from the Pokémon Mystery Dungeon port)

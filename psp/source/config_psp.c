@@ -25,6 +25,9 @@ static const char* const kOverlay[] = { "off", "scanlines", "grid", NULL };
 static const char* const kOverlayLabel[] = { "Off", "Scanlines", "LCD grid", NULL };
 static const char* const kFast[] = { "off", "square", "triangle", NULL };
 static const char* const kFastLabel[] = { "Off", "Hold Square", "Hold Triangle", NULL };
+static const char* const kAutosave[] = { "off", "1", "5", "10", NULL };
+static const char* const kAutosaveLabel[] = { "Off", "Every minute", "Every 5 minutes", "Every 10 minutes", NULL };
+static const unsigned kAutosaveMinutes[] = { 0, 1, 5, 10 };
 
 #define NAMED(k, l, c, v, d, n) { k, l, c, &gPsp.v, d, 0, (int)(sizeof(n) / sizeof(n[0])) - 2, 1, n, n##Label }
 #define NUMBER(k, l, c, v, d, lo, hi, st) { k, l, c, &gPsp.v, d, lo, hi, st, NULL, NULL }
@@ -40,10 +43,10 @@ const PspOption gPspOptions[] = {
     NUMBER("overlay_strength", "Overlay strength", "Percent", overlayStrength, 30, 5, 80, 5),
     NUMBER("volume", "Volume", "0 to 100", volume, 100, 0, 100, 5),
     NAMED("fast_forward", "Fast-forward", "Button to hold: off, square, triangle", fastForward, 0, kFast),
+    NAMED("autosave", "Autosave", "off, 1, 5, 10: minutes between saves of the current file; it is also saved when this menu opens and when the game is quit", autosave, 2, kAutosave),
     NAMED("show_fps", "Show speed", "1 = show game speed and drawn pictures per second", showFps, 0, kOnOff),
     NAMED("hold_to_advance_text", NULL, "1 = text runs on while A or B is held", holdText, 0, kOnOff),
     NAMED("hide_hud", NULL, "1 = hide hearts, rupees and buttons", hideHud, 0, kOnOff),
-    NAMED("autosave", NULL, "1 = save the current file every 5 minutes", autosave, 0, kOnOff),
     NAMED("log", NULL, "1 = write speed measurements to minish.log", log, 0, kOnOff),
 };
 const int gPspOptionCount = sizeof(gPspOptions) / sizeof(gPspOptions[0]);
@@ -111,8 +114,8 @@ void Psp_ApplySettings(void) {
 float Port_Config_GetMasterVolume(void) { return (float)gPsp.volume / 100.0f; }
 bool Port_Config_GetHoldToAdvanceText(void) { return gPsp.holdText; }
 bool Port_Config_GetHideTopHud(void) { return gPsp.hideHud; }
-bool Port_Config_AutosaveEnabled(void) { return gPsp.autosave; }
-u32 Port_Config_AutosaveIntervalMs(void) { return 300000; }
+bool Port_Config_AutosaveEnabled(void) { return gPsp.autosave != 0; }
+u32 Port_Config_AutosaveIntervalMs(void) { return kAutosaveMinutes[gPsp.autosave & 3] * 60000u; }
 
 /* Fixed on the PSP */
 u32 Port_Config_TargetFps(void) { return 60; }

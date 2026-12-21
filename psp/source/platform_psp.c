@@ -268,6 +268,7 @@ void Platform3DS_WaitForVBlank(void) {
         /* The game stands still; its last picture is drawn again with the new settings. */
         extern void Port_PPU_PresentFrame(void);
         sMenuWanted = false;
+        Psp_SaveNow("menu");
         Menu_Open();
         do {
             Port_PPU_PresentFrame();
