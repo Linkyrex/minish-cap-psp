@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.12 - not released yet
+## 0.12 - 2026-12-22
 - Changed: Save in the game's menu and every autosave now write the same place: where the player stands. In a dungeon,
   and in a house or cave where something was moved or opened, it is the entrance of the current room. The game's own
   Save used to go back to the way into the last area with a name
