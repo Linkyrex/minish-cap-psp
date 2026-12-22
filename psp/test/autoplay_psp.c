@@ -1,4 +1,5 @@
-/* Automated tests: with autoplay.txt next to the EBOOT, feeds buttons and
+/* Automated tests (test builds also take "> go x y", "> hold <hex buttons> <frames>", "> wait <frames>", "> shot",
+ * "> end": one after the other, once a file is played): with autoplay.txt next to the EBOOT, feeds buttons and
  * writes screenshots. Lines: "<frame> <frames> <hex buttons>" or "shot <frame>"
  * or "end <frame>". */
 #include "platform_psp.h"
@@ -12,6 +13,9 @@ static Ev sEv[512];
 static int sCount = -1;
 static unsigned sFrame, sShotPending;
 #ifdef MINISH_TEST
+extern void Psp_TestPlace(unsigned frame, int now);
+extern void Psp_StepAdd(const char* line);
+extern unsigned Psp_StepTick(unsigned frame, unsigned* shot);
 extern int gTourResume, gTourFirst, gTourStep, gTourTicks;
 extern unsigned Psp_TourTick(void);
 #endif
@@ -26,6 +30,7 @@ static void Load(void) {
         if (!strncmp(l, "software", 8)) { gPspForceSoftware = 1; continue; }
         if (!strncmp(l, "compare", 7)) { gPspCompare = 1; continue; }
 #ifdef MINISH_TEST
+        if (l[0] == '>') { Psp_StepAdd(l + 1); continue; }
         if (!strncmp(l, "resume", 6)) { gTourResume = 1; continue; }
         if (sscanf(l, "tour %d %d %d", &gTourFirst, &gTourStep, &gTourTicks) == 3) continue;
 #endif
@@ -42,9 +47,16 @@ void Psp_AutoplayInput(unsigned int* buttons) {
     ++sFrame;
 #ifdef MINISH_TEST
     *buttons |= Psp_TourTick();
+    Psp_TestPlace(sFrame, 0);
+    *buttons |= Psp_StepTick(sFrame, &sShotPending);
 #endif
     for (int i = 0; i < sCount; ++i) {
-        if (sEv[i].buttons == 0xFFFFFFFF) { if (sEv[i].at == sFrame) sShotPending = sFrame; }
+        if (sEv[i].buttons == 0xFFFFFFFF) { if (sEv[i].at == sFrame) {
+                sShotPending = sFrame;
+#ifdef MINISH_TEST
+                Psp_TestPlace(sFrame, 1);
+#endif
+            } }
         else if (sEv[i].buttons == 0xFFFFFFFE) { if (sEv[i].at == sFrame) { Psp_Log("autoplay end\n"); Psp_RequestExit(); } }
         else if (sFrame >= sEv[i].at && sFrame < sEv[i].at + sEv[i].len) *buttons |= sEv[i].buttons;
     }

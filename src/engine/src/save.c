@@ -8,6 +8,8 @@
 #include <stdio.h>
 #include "port_save.h"
 #include "port_save_layout.h"
+
+extern u32 Psp_WriteCurrentFile(const char* why);
 #endif
 
 typedef struct SaveFileStatus {
@@ -120,6 +122,12 @@ SaveResult HandleSaveInProgress(u32 action) {
         InitDMA();
         switch (action) {
             case 0:
+#ifdef PC_PORT
+                if (gMain.task == TASK_GAME) { /* Save in the menu: starts where an autosave does */
+                    temp = Psp_WriteCurrentFile("game menu");
+                    break;
+                }
+#endif
                 temp = WriteSaveFile(gSaveHeader->saveFileId, &gSave);
                 break;
             case 1:

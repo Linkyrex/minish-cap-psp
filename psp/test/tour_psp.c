@@ -1,6 +1,7 @@
 /* Test builds only (-DMINISH_TEST=ON): visits every room of the game.
  * autoplay.txt: "tour <first> <step> <ticks per room>"; with "resume", each room is also left and entered again the
  * way a loaded autosave does it, and the player has to be able to walk there. */
+#include <stdio.h>
 #include "global.h"
 #include "save.h"
 #include "room.h"
@@ -93,4 +94,60 @@ unsigned Psp_TourTick(void) {
         sHold = b[(sRandom >> 16) % 11] | ((sRandom >> 24) & 1 ? b[(sRandom >> 20) % 11] : 0);
     }
     return sHold;
+}
+
+/* Where the player is, at every new room and with every screenshot. */
+void Psp_TestPlace(unsigned frame, int now) {
+    static int area = -1, room = -1;
+    if (gMain.task != TASK_GAME) { area = -1; return; }
+    if (!now && (gMain.state != 2 || gMain.substate != 2 || (area == gRoomControls.area && room == gRoomControls.room))) return;
+    if (!now) { area = gRoomControls.area; room = gRoomControls.room; }
+    Psp_Log("[place] %u: %s %02x/%02x at %d,%d layer %d floor %d | file: %02x/%02x at %d,%d spawn %d\n", frame, now ? "shot" : "room",
+            gRoomControls.area, gRoomControls.room, gPlayerEntity.base.x.HALF.HI - gRoomControls.origin_x,
+            gPlayerEntity.base.y.HALF.HI - gRoomControls.origin_y, gPlayerEntity.base.collisionLayer, gPlayerState.floor_type,
+            gSave.saved_status.area_next, gSave.saved_status.room_next, gSave.saved_status.start_pos_x, gSave.saved_status.start_pos_y,
+            gSave.saved_status.spawn_type);
+}
+
+/* Steps of a walk. A "go" ends at its place or in a new room, and is given up after 400 frames. */
+typedef struct { char kind; int a, b; } Step;
+static Step sSteps[256];
+static int sStepCount, sStep, sStepTime, sStepArea, sStepRoom;
+void Psp_StepAdd(const char* l) {
+    Step s = { 0, 0, 0 };
+    char kind[8] = "";
+    if (sStepCount == 256 || sscanf(l, " %7s", kind) != 1) return;
+    s.kind = kind[0];
+    if (s.kind == 'h') sscanf(l, " %*s %x %d", (unsigned*)&s.a, &s.b);
+    else sscanf(l, " %*s %d %d", &s.a, &s.b);
+    sSteps[sStepCount++] = s;
+}
+unsigned Psp_StepTick(unsigned frame, unsigned* shot) {
+    static int settled;
+    if (sStep >= sStepCount) return 0;
+    if (sStep == 0 && sStepTime == 0) { /* wait for the game */
+        settled = gMain.task == TASK_GAME && gMain.state == 2 && gMain.substate == 2 && gPlayerState.controlMode == CONTROL_ENABLED ? settled + 1 : 0;
+        if (settled < 60) return 0;
+    }
+    const Step* s = &sSteps[sStep];
+    const int x = gPlayerEntity.base.x.HALF.HI - gRoomControls.origin_x, y = gPlayerEntity.base.y.HALF.HI - gRoomControls.origin_y;
+    unsigned b = 0;
+    int done = 0;
+    if (sStepTime++ == 0) { sStepArea = gRoomControls.area; sStepRoom = gRoomControls.room; }
+    switch (s->kind) {
+        case 'g':
+            if (gMain.substate != 2 || gPlayerState.controlMode != CONTROL_ENABLED) break;
+            if (sStepArea != gRoomControls.area || sStepRoom != gRoomControls.room) { done = 1; break; }
+            if (x < s->a - 1) b |= 0x20; else if (x > s->a + 1) b |= 0x80;
+            if (y < s->b - 1) b |= 0x40; else if (y > s->b + 1) b |= 0x10;
+            done = !b;
+            if (sStepTime > 400) { Psp_Log("[step] %u: no way to %d,%d, at %d,%d in %02x/%02x\n", frame, s->a, s->b, x, y, gRoomControls.area, gRoomControls.room); done = 1; }
+            break;
+        case 'h': b = s->a; done = sStepTime >= s->b; break;
+        case 'w': done = sStepTime >= s->a; break;
+        case 's': *shot = frame; Psp_TestPlace(frame, 1); done = 1; break;
+        case 'e': Psp_Log("autoplay end\n"); Psp_RequestExit(); done = 1; break;
+    }
+    if (done) { ++sStep; sStepTime = 0; }
+    return b;
 }

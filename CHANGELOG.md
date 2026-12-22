@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12 - not released yet
+- Changed: Save in the game's menu and every autosave now write the same place: where the player stands. In a dungeon,
+  and in a house or cave where something was moved or opened, it is the entrance of the current room. The game's own
+  Save used to go back to the way into the last area with a name
+- Fixed: an autosave made while the game's menu was open, or before the player had stood still in a new room, still
+  started at the old place in 0.11
+
 ## 0.11 - 2026-12-22
 - Fixed: an autosave made in a house, a cave or a room deep in a dungeon started somewhere else, at the last place the
   game itself had noted. It now starts at the entrance of the room the player was in. In the Deepwood Shrine, the Cave
