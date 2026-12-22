@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13 - 2026-12-22
+- Fixed: holding the music note to mute the PSP also opened the settings menu, or closed it. Only a short press does now
+
 ## 0.12 - 2026-12-22
 - Changed: Save in the game's menu and every autosave now write the same place: where the player stands. In a dungeon,
   and in a house or cave where something was moved or opened, it is the entrance of the current room. The game's own

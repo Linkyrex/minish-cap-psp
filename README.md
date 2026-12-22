@@ -44,7 +44,7 @@ You need a **PSP-2000, 3000 or Go** with custom firmware. The PSP-1000 does not 
 | D-pad, analog stick | move |
 | Cross / Circle | A / B |
 | L / R / Start / Select | the same |
-| ♪ (music note), or L + R + Select | settings menu |
+| ♪ (music note, short press), or L + R + Select | settings menu |
 | HOME | quit |
 
 ## Settings

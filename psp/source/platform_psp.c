@@ -149,25 +149,32 @@ static bool NubActive(int* x, int* y) {
 }
 
 static bool sNoteAlone; /* the music note pressed with nothing else */
+static bool sNoteTap;   /* ... and let go again quickly: opens and closes the menu */
+#define NOTE_TAP_US 400000u /* held longer it is the PSP's own mute */
 
 static void PollInput(void) {
     sPadPrev = sPad.Buttons;
     sceCtrlPeekBufferPositive(&sPad, 1);
     sPad.Buttons |= sShared.buttons & PSP_CTRL_NOTE;
     Psp_AutoplayInput(&sPad.Buttons);
-    /* Music note alone, on release: plugins use it together with other buttons. */
+    /* Music note alone, on release: plugins use it together with other buttons, and holding it mutes the PSP. */
     static bool note;
+    static unsigned noteSince;
+    sNoteTap = false;
     const unsigned others = sPad.Buttons & 0xffff & ~(unsigned)PSP_CTRL_NOTE;
     const unsigned combo = PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER | PSP_CTRL_SELECT;
     if (sPad.Buttons & PSP_CTRL_NOTE) {
-        if (!note)
+        if (!note) {
             sNoteAlone = true;
+            noteSince = sceKernelGetSystemTimeLow();
+        }
         if (others)
             sNoteAlone = false;
         note = true;
     } else if (note) {
         note = false;
-        sMenuWanted |= sNoteAlone;
+        sNoteTap = sNoteAlone && sceKernelGetSystemTimeLow() - noteSince < NOTE_TAP_US;
+        sMenuWanted |= sNoteTap;
     }
     if ((sPad.Buttons & combo) == combo && (sPadPrev & combo) != combo)
         sMenuWanted = true;
@@ -275,7 +282,7 @@ void Platform3DS_WaitForVBlank(void) {
             port_hdma_vblank_reset();
             sceDisplayWaitVblankStart();
             PollInput();
-            Menu_Input(sRawButtons);
+            Menu_Input((sRawButtons & ~(unsigned)PSP_CTRL_NOTE) | (sNoteTap ? PSP_CTRL_NOTE : 0));
         } while (Menu_IsOpen() && sRunning);
         sMenuWanted = false;
         sSwallow = sRawButtons;
