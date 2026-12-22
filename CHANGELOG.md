@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11 - 2026-12-22
+- Fixed: an autosave made in a house, a cave or a room deep in a dungeon started somewhere else, at the last place the
+  game itself had noted. It now starts at the entrance of the room the player was in. In the Deepwood Shrine, the Cave
+  of Flames, Dark Hyrule Castle, on beanstalks and in some boss fights it still starts at the game's own place
+
 ## 0.10 - 2026-12-21
 - Added: the settings menu says "Game saved" when it saved the file as it opened; an autosave during play shows
   "Saved" at the bottom of the screen for two seconds

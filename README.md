@@ -58,7 +58,7 @@ The game pauses while the menu is open, and the picture behind it shows every ch
 | Filter | xBRZ, sharp, smooth, raw pixels |
 | Motion blend | mixes in the previous picture |
 | Overlay | scanlines or LCD grid, with adjustable strength |
-| Autosave | off, every minute, every 5 minutes (default), every 10 minutes; the file is also saved when this menu opens (it then says "Game saved") and when you quit with HOME |
+| Autosave | off, every minute, every 5 minutes (default), every 10 minutes; the file is also saved when this menu opens (it then says "Game saved") and when you quit with HOME. A loaded autosave starts at the entrance of the room you were in |
 | Volume, fast-forward, speed display | |
 
 Square resets a number, Circle closes the menu. `settings.ini` has a few more: language of new saves (follows the PSP by

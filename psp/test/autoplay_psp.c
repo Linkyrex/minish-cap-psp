@@ -12,7 +12,7 @@ static Ev sEv[512];
 static int sCount = -1;
 static unsigned sFrame, sShotPending;
 #ifdef MINISH_TEST
-extern int gTourFirst, gTourStep, gTourTicks;
+extern int gTourResume, gTourFirst, gTourStep, gTourTicks;
 extern unsigned Psp_TourTick(void);
 #endif
 static void Load(void) {
@@ -26,6 +26,7 @@ static void Load(void) {
         if (!strncmp(l, "software", 8)) { gPspForceSoftware = 1; continue; }
         if (!strncmp(l, "compare", 7)) { gPspCompare = 1; continue; }
 #ifdef MINISH_TEST
+        if (!strncmp(l, "resume", 6)) { gTourResume = 1; continue; }
         if (sscanf(l, "tour %d %d %d", &gTourFirst, &gTourStep, &gTourTicks) == 3) continue;
 #endif
         if (sscanf(l, "shot %u", &e.at) == 1) e.buttons = 0xFFFFFFFF;
