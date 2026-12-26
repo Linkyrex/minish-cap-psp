@@ -39,8 +39,8 @@ static void Box(int x0, int y0, int x1, int y1, uint32_t color) {
     sceGuDisable(GU_TEXTURE_2D);
     sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, v);
 }
-/* 8 wide, 16 high */
-static void Text(int x, int y, uint32_t color, const char* s) {
+/* 8 wide, h high: 16, or 8 for the font's own size */
+static void Glyphs(int x, int y, int h, uint32_t color, const char* s) {
     const int n = (int)strlen(s);
     if (n == 0)
         return;
@@ -58,11 +58,15 @@ static void Text(int x, int y, uint32_t color, const char* s) {
             const int c = (unsigned char)s[i], u = (c & 15) * 8, w = (c >> 4) * 8, px = x + i * 8 + shadow, py = y + shadow;
             const uint32_t col = shadow ? 0xff000000u : color;
             v[i * 2] = (Glyph){ (uint16_t)u, (uint16_t)w, col, (int16_t)px, (int16_t)py, 0, 0 };
-            v[i * 2 + 1] = (Glyph){ (uint16_t)(u + 8), (uint16_t)(w + 8), col, (int16_t)(px + 8), (int16_t)(py + 16), 0, 0 };
+            v[i * 2 + 1] = (Glyph){ (uint16_t)(u + 8), (uint16_t)(w + 8), col, (int16_t)(px + 8), (int16_t)(py + h), 0, 0 };
         }
         sceGuDrawArray(GU_SPRITES, GU_TEXTURE_16BIT | GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, n * 2, 0, v);
     }
 }
+
+static void Text(int x, int y, uint32_t color, const char* s) { Glyphs(x, y, 16, color, s); }
+/* The menu's text, placed in columns and rows of 8x8 */
+static void Print(int column, int row, uint32_t color, const char* s) { Glyphs(column * 8, row * 8, 8, color, s); }
 
 /* Dark lines on every 2nd PSP row (and column): even, whatever the scaling. */
 void Overlay_Lines(int x0, int y0, int x1, int y1) {
@@ -221,28 +225,29 @@ void Menu_Draw(void) {
         MotionTest();
         return;
     }
-    enum { X = 12, Y = 6, W = 250, H = 15 }; /* 16 rows fit the screen (the glyphs' last line is empty) */
+    const uint32_t white = 0xffffffffu, gray = 0xffa0a0a0u, yellow = 0xff40e0ffu;
     const int rows = Rows();
     Begin();
-    Box(X - 4, Y - 4, X + W, Y + 24 + rows * H, 0xc0281808u);
-    Box(X - 4, Y - 4, X + W, Y + 16, 0xd0406020u);
-    Text(X + 2, Y - 2, 0xff90f0ffu, "Settings");
+    Box(0, 0, 480, 272, 0xe0000000u); /* the game, dimmed almost to black */
+    Print(2, 2, yellow, "THE MINISH CAP PSP SETTINGS");
     if (sSavedNote)
-        Text(X + W - 10 - 10 * 8, Y - 2, 0xffffffffu, "Game saved");
+        Print(48, 2, white, "Game saved");
     for (int i = 0; i < rows; ++i) {
-        const int y = Y + 20 + i * H;
+        const int row = 4 + i + (i == rows - 1); /* (a gap before "Back to the game") */
         const bool on = i == sRow;
-        char value[24] = "";
+        const uint32_t color = on ? white : gray;
+        char value[32] = "";
         const char* label = i == rows - 3 ? "Reset all" : i == rows - 2 ? "Motion test" : i == rows - 1 ? "Back to the game" : gPspOptions[i].label;
         if (i < rows - 3) {
             const PspOption* o = &gPspOptions[i];
-            if (o->labels) snprintf(value, sizeof(value), "%s", o->labels[*o->value]);
-            else snprintf(value, sizeof(value), "%d", *o->value);
+            if (o->labels) snprintf(value, sizeof(value), "< %s >", o->labels[*o->value]);
+            else snprintf(value, sizeof(value), "< %d >", *o->value);
         }
         if (on)
-            Box(X - 4, y, X + W, y + H, 0x80a0c040u);
-        Text(X + 2, y, on ? 0xffffffffu : 0xffd0d0d0u, label);
-        Text(X + W - 10 - (int)strlen(value) * 8, y, on ? 0xff90f0ffu : 0xffd0d0d0u, value);
+            Print(2, row, white, ">");
+        Print(4, row, color, label);
+        Print(26, row, color, value);
     }
+    Print(2, 30, gray, "Left and Right: change   Circle or the note button: back");
     End();
 }
