@@ -3,10 +3,9 @@
 *The Legend of Zelda: The Minish Cap*, running natively on the Sony PSP. Not an emulator: the decompiled
 game is compiled for the PSP's own processor, and its graphics chip draws the picture.
 
-| | |
-|---|---|
-| ![Title screen](docs/images/title.png) | ![Mount Crenel](docs/images/crenel.png) |
-| ![In the cave](docs/images/cave.png) | ![Settings menu](docs/images/menu.png) |
+![Title screen](docs/images/title.png)
+
+![Settings menu](docs/images/menu.png)
 
 - **Full screen at 60 pictures per second**, measured on a PSP-3000 with the sharp and raw filters
 - **xBRZ filter** for smooth edges, or sharp, smooth and raw pixels
